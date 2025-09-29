@@ -70,6 +70,16 @@ function Console({
       setAvailableVoices(voices);
     };
 
+    async function fetchUserMedia() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        setUserMediaStream(stream);
+      } catch (err) {
+        console.error("Failed to get user media", err);
+      }
+    }
+    fetchUserMedia();
+
     loadVoices();
     speechSynthesis.onvoiceschanged = loadVoices;
 
@@ -157,7 +167,7 @@ function Console({
 
     if (feedback) {
       interviewerPrompt +=
-        " Provide constructive feedback on the candidate's answers, offer suggestions for improvement, and discuss techniques for effective communication.";
+        " For every candidate answer, first give constructive feedback and specific suggestions for improvement (in 2 sentences). Then, on a new paragraph, ask the next interview question (in 1 sentence). Always clearly separate your feedback from your next question. If the interview is finished, DO NOT ask further questions.";
     } else {
       interviewerPrompt +=
         " Do not provide constructive feedback or suggestions for improvement on the candidate's answers. Stay focused on a realistic interview simulation.";
@@ -326,6 +336,8 @@ function Console({
             if (!response.ok) {
               throw new Error("Network response was not ok");
             }
+            setActivityDetection(0);
+            setRerender(rerender + 1);
             return response.json();
           })
           .then((response) => {
@@ -344,11 +356,20 @@ function Console({
               // For audio input, update both user transcription and AI response
               console.log("Processing audio input");
               sessionMessages.current[userRecordingIndex - 1].loading = false;
-              sessionMessages.current[userRecordingIndex - 1].content =
-                response.messages[response.messages.length - 2].content;
+              const lastUserMessage = [...response.messages].reverse().find(m => m.role === "user");
+              if (lastUserMessage) {
+                sessionMessages.current[userRecordingIndex - 1].content = lastUserMessage.content;
+              } else {
+                sessionMessages.current[userRecordingIndex - 1].content = "Unable to transcribe audio.";
+              }
               sessionMessages.current[AIRecordingIndex - 1].loading = false;
-              sessionMessages.current[AIRecordingIndex - 1].content =
-                response.messages[response.messages.length - 1].content;
+              const lastAssistantMessage = [...response.messages].reverse().find(m => m.role === "assistant");
+              if (lastAssistantMessage) {
+                sessionMessages.current[AIRecordingIndex - 1].content = lastAssistantMessage.content;
+              } else {
+                sessionMessages.current[AIRecordingIndex - 1].content = "No response from interviewer.";
+              }
+
             } else {
               // For text input, only update the AI response
               // The user message was already added by insertMessage before process() was called
@@ -421,6 +442,12 @@ function Console({
         return;
       }
       //collectAudio controls the mic behavior, it enables and sits and waits for the user to begin talking
+
+      if (!(userMediaStream && userMediaStream.getAudioTracks && userMediaStream.getAudioTracks().length > 0)) {
+        console.error("Invalid or empty userMediaStream, cannot create MediaStreamSource");
+        setActivityDetection(0);
+        return;
+      }
 
       setActivityDetection(1);
 

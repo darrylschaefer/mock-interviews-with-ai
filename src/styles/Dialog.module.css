@@ -47,11 +47,11 @@
   line-height: 1;
   font-weight: 500;
   height: 35px;
-  background-color: var(--mauve6);
+  background-color: var(--mauve7);
   cursor: pointer;
 }
 .Button:hover {
-  background-color: var(--mauve7);
+  background-color: var(--mauve11);
 }
 .Button.black {
   background-color: white;
@@ -114,7 +114,7 @@
   justify-content: center;
   border-radius: 4px;
   padding: 10px;
-  color: var(--blackA12);;
+  color: var(--white);
   box-shadow: 0 0 0 1px var(--black7);
   min-height:15rem;
 }
