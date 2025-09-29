@@ -46,7 +46,7 @@ export default function Home() {
   // promptOpen determines whether the prompt edit box is open
   const [promptOpen, setPromptOpen] = useState(false);
 
-  // activityDetection stores state for the microphone & it's associated color change, 0 = no activity, 1 = ready to record, 2 = recording, 4 = disabled
+  // activityDetection stores state for the microphone & it's associated color change, 0 = no activity, 1 = ready to record, 2 = recording, 3 = disabled
   const [activityDetection, setActivityDetection] = useState(0);
 
   // This goes in the input field for user to type in their job description
