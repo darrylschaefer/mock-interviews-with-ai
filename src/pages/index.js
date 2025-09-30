@@ -126,6 +126,9 @@ export default function Home() {
     feedback: true,
   });
 
+  const [showSummary, setShowSummary] = useState(false);
+  const [feedbackText, setFeedbackText] = useState("");
+
   function resetPlaceholderPrompt() {
     sessionMessages.current = [
       {
@@ -188,6 +191,8 @@ export default function Home() {
                   preprocessedJobDescription={preprocessedJobDescription}
                   setPreprocessedJobDescription={setPreprocessedJobDescription}
                   interviewSettings={interviewSettings}
+                  showSummary={showSummary}
+                  feedbackText={feedbackText}
                 ></Console>
               </>
             )}

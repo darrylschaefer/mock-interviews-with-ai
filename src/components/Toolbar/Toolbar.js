@@ -2,6 +2,7 @@ import styles from "@/styles/Toolbar.module.css";
 import Microphone from "src/components/toolbar/Microphone";
 import Prompt from "src/components/toolbar/Prompt";
 import Dropdown from "src/components/Dropdown/Dropdown";
+import FeedbackSummary from "src/components/Toolbar/FeedbackSummary";
 
 const Toolbar = ({
   activityDetection: activityDetection,
@@ -25,6 +26,9 @@ const Toolbar = ({
   processedJobDescription: processedJobDescription,
   setProcessedJobDescription: setProcessedJobDescription,
   interviewSettings: interviewSettings,
+  feedbackText: feedbackSummaryText,
+  showSummary: showSummary,
+  handleShowFeedbackSummary: handleShowFeedbackSummary,
 }) => {
   return (
     <div className={styles.Toolbar}>
@@ -61,6 +65,11 @@ const Toolbar = ({
         setPreprocessedJobDescription={setPreprocessedJobDescription}
         processedJobDescription={processedJobDescription}
         setProcessedJobDescription={setProcessedJobDescription}
+      />
+      <FeedbackSummary
+        feedbackText={feedbackSummaryText}
+        showSummary={showSummary}
+        onShowSummary={handleShowFeedbackSummary}
       />
     </div>
   );

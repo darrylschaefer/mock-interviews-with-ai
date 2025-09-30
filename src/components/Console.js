@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Toolbar from "src/components/Toolbar/Toolbar";
 import styles from "@/styles/Console.module.css";
 import Prompt from "src/components/Dropdown/Prompt";
+import FeedbackSummary from "src/components/Toolbar/FeedbackSummary";
 
 function Console({
   textInput: textInput,
@@ -33,6 +34,9 @@ function Console({
   preprocessedJobDescription: preprocessedJobDescription,
   setPreprocessedJobDescription: setPreprocessedJobDescription,
   interviewSettings: interviewSettings,
+  feedbackText: feedbackText,
+  onShowSummary: onShowSummary,
+  onSummary: onSummary,
 }) {
   // browser voices for Web Speech API
   const [availableVoices, setAvailableVoices] = useState([]);
@@ -47,6 +51,9 @@ function Console({
   });
   
   const voiceId = useRef("default");
+
+  const [showSummary, setShowSummary] = useState(false);
+  const [feedbackSummaryText, setFeedbackSummaryText] = useState("");
 
   // load browser voices
   useEffect(() => {
@@ -153,6 +160,24 @@ function Console({
       }
     }
     setRerender(rerender + 1);
+  }
+
+  const handleShowFeedbackSummary = async () => {
+    sessionMessages.current.push({
+      role: "user",
+      content: "Please review all my answers so far and provide a summary of strengths, weaknesses, and improvement suggestions. Do not ask further questions."
+    });
+    setRerender(rerender + 1);
+
+    try {
+      const response = await currentSession.current.process(null);
+      const lastAssistantMessage = sessionMessages.current.slice().reverse().find(m => m.role === "assistant");
+      setFeedbackSummaryText(lastAssistantMessage ? lastAssistantMessage.content : "No summary available");
+      setShowSummary(true);
+    } catch (err) {
+      setFeedbackSummaryText("Failed to fetch summary text");
+      setShowSummary(true);
+    }
   }
 
   function resetPrompt() {
@@ -702,7 +727,18 @@ function Console({
         preprocessedJobDescription={preprocessedJobDescription}
         setPreprocessedJobDescription={setPreprocessedJobDescription}
         interviewSettings={interviewSettings}
+        feedbackText={feedbackSummaryText}
+        showSummary={showSummary}
+        handleShowFeedbackSummary={handleShowFeedbackSummary}
       ></Toolbar>
+
+      {showSummary && (
+        <FeedbackSummary
+          feedbackText={feedbackSummaryText}
+          showSummary={showSummary}
+          onShowSummary={handleShowFeedbackSummary}
+        />
+      )}
     </div>
   );
 }
