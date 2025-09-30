@@ -27,7 +27,9 @@ const Toolbar = ({
   setProcessedJobDescription: setProcessedJobDescription,
   interviewSettings: interviewSettings,
   feedbackText: feedbackSummaryText,
-  showSummary: showSummary,
+  summaryOpen: summaryOpen,
+  setSummaryOpen: setSummaryOpen,
+  feedbackLoading: feedbackLoading,
   handleShowFeedbackSummary: handleShowFeedbackSummary,
 }) => {
   return (
@@ -67,9 +69,10 @@ const Toolbar = ({
         setProcessedJobDescription={setProcessedJobDescription}
       />
       <FeedbackSummary
-        feedbackText={feedbackSummaryText}
-        showSummary={showSummary}
-        onShowSummary={handleShowFeedbackSummary}
+        setSummaryOpen={setSummaryOpen}
+        onGenerate={handleShowFeedbackSummary}
+        rerender={rerender}
+        setRerender={setRerender}
       />
     </div>
   );

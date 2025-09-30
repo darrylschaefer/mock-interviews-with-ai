@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Toolbar from "src/components/Toolbar/Toolbar";
 import styles from "@/styles/Console.module.css";
 import Prompt from "src/components/Dropdown/Prompt";
-import FeedbackSummary from "src/components/Toolbar/FeedbackSummary";
+import FeedbackSummaryDialog from "src/components/Dropdown/FeedbackSummaryDialog";
 
 function Console({
   textInput: textInput,
@@ -34,9 +34,6 @@ function Console({
   preprocessedJobDescription: preprocessedJobDescription,
   setPreprocessedJobDescription: setPreprocessedJobDescription,
   interviewSettings: interviewSettings,
-  feedbackText: feedbackText,
-  onShowSummary: onShowSummary,
-  onSummary: onSummary,
 }) {
   // browser voices for Web Speech API
   const [availableVoices, setAvailableVoices] = useState([]);
@@ -52,8 +49,9 @@ function Console({
   
   const voiceId = useRef("default");
 
-  const [showSummary, setShowSummary] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [feedbackSummaryText, setFeedbackSummaryText] = useState("");
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
 
   // load browser voices
   useEffect(() => {
@@ -163,22 +161,55 @@ function Console({
   }
 
   const handleShowFeedbackSummary = async () => {
-    sessionMessages.current.push({
-      role: "user",
-      content: "Please review all my answers so far and provide a summary of strengths, weaknesses, and improvement suggestions. Do not ask further questions."
-    });
-    setRerender(rerender + 1);
-
     try {
-      const response = await currentSession.current.process(null);
-      const lastAssistantMessage = sessionMessages.current.slice().reverse().find(m => m.role === "assistant");
-      setFeedbackSummaryText(lastAssistantMessage ? lastAssistantMessage.content : "No summary available");
-      setShowSummary(true);
-    } catch (err) {
+      setFeedbackLoading(true);
+
+      const normalizeMessages = (sessionMessages) => {
+        return sessionMessages
+          .filter(m => typeof m.content === "string" && m.content.trim().length > 0)
+          .map(m => {
+            switch (m.role) {
+              case "system":
+              case "user":
+              case "assistant":
+                return { role: m.role, content: m.content.trim() };
+      
+              case "interviewer": // if you ever use this alias
+                return { role: "assistant", content: m.content.trim() };
+      
+              case "candidate": // if you ever use this alias
+                return { role: "user", content: m.content.trim() };
+      
+              case "welcome": // skip intro entirely
+              default:
+                return null;
+            }
+          })
+          .filter(Boolean); // drop nulls
+      };
+
+      const cleanMessages = normalizeMessages(sessionMessages.current);
+
+      const response = await fetch("/api/summary", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messages: cleanMessages
+        }),
+      });
+
+      const data = await response.json();
+      setFeedbackSummaryText(data.summary ? data.summary : "No summary available");
+      setSummaryOpen(true);
+    } catch (error) {
       setFeedbackSummaryText("Failed to fetch summary text");
-      setShowSummary(true);
+      setSummaryOpen(true);
+    } finally {
+      setFeedbackLoading(false);
     }
-  }
+  };
 
   function resetPrompt() {
     const { personalityOptions, questionTypes, feedback } =
@@ -728,17 +759,19 @@ function Console({
         setPreprocessedJobDescription={setPreprocessedJobDescription}
         interviewSettings={interviewSettings}
         feedbackText={feedbackSummaryText}
-        showSummary={showSummary}
+        summaryOpen={summaryOpen}
+        setSummaryOpen={setSummaryOpen}
+        feedbackLoading={feedbackLoading}
         handleShowFeedbackSummary={handleShowFeedbackSummary}
       ></Toolbar>
 
-      {showSummary && (
-        <FeedbackSummary
-          feedbackText={feedbackSummaryText}
-          showSummary={showSummary}
-          onShowSummary={handleShowFeedbackSummary}
-        />
-      )}
+      <FeedbackSummaryDialog
+        feedbackSummaryText={feedbackSummaryText}
+        summaryOpen={summaryOpen}
+        setSummaryOpen={setSummaryOpen}
+        loading={feedbackLoading}
+        onGenerate={handleShowFeedbackSummary}
+      />
     </div>
   );
 }

@@ -126,8 +126,9 @@ export default function Home() {
     feedback: true,
   });
 
-  const [showSummary, setShowSummary] = useState(false);
-  const [feedbackText, setFeedbackText] = useState("");
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [feedbackSummaryText, setFeedbackSummaryText] = useState("");
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
 
   function resetPlaceholderPrompt() {
     sessionMessages.current = [
@@ -191,8 +192,10 @@ export default function Home() {
                   preprocessedJobDescription={preprocessedJobDescription}
                   setPreprocessedJobDescription={setPreprocessedJobDescription}
                   interviewSettings={interviewSettings}
-                  showSummary={showSummary}
-                  feedbackText={feedbackText}
+                  summaryOpen={summaryOpen}
+                  setSummaryOpen={setSummaryOpen}
+                  feedbackLoading={feedbackLoading}
+                  feedbackSummaryText={feedbackSummaryText}
                 ></Console>
               </>
             )}
